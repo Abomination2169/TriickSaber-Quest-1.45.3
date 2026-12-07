@@ -39,7 +39,7 @@ namespace TrickSaber::UI {
 
         BSML::Lite::CreateToggle(parent, "Enable TriickSaber",
          getTrickSaberConfig().ModEnabled.GetValue(), [](bool value){
-            getTrickSaberConfig().ModEnabled.SetValue(value);
+            getTrickSaberConfig().ModEnabled.SetValue(value); getTrickSaberConfig().Save();
         });
 
 
@@ -52,34 +52,34 @@ namespace TrickSaber::UI {
             [](StringW value) {
                 int selectedIndex = std::find(RightControllerButtonChoices.begin(),
                  RightControllerButtonChoices.end(), value) - RightControllerButtonChoices.begin();
-                getTrickSaberConfig().RightSaberSpinButton.SetValue(selectedIndex);
+                getTrickSaberConfig().RightSaberSpinButton.SetValue(selectedIndex); getTrickSaberConfig().Save();
             }
         );
 
         BSML::Lite::CreateToggle(parent, "Spin Clockwise",
          getTrickSaberConfig().RightSaberSpinClockwise.GetValue(), [](bool value){
-            getTrickSaberConfig().RightSaberSpinClockwise.SetValue(value);
+            getTrickSaberConfig().RightSaberSpinClockwise.SetValue(value); getTrickSaberConfig().Save();
         });
 
         BSML::Lite::CreateIncrementSetting(parent, "Spin Speed", 1, 50.0f,
             getTrickSaberConfig().RightSaberSpinSpeed.GetValue(),
             100.0f, 10000.0f,
             [](float value){
-                getTrickSaberConfig().RightSaberSpinSpeed.SetValue(value);
+                getTrickSaberConfig().RightSaberSpinSpeed.SetValue(value); getTrickSaberConfig().Save();
         });
 
         BSML::Lite::CreateIncrementSetting(parent, "Spin Anchor Z-Offset", 2, 0.05f,
             getTrickSaberConfig().RightSaberSpinAnchorZOffset.GetValue(),
             -1.0f, 1.0f,
             [](float value){
-                getTrickSaberConfig().RightSaberSpinAnchorZOffset.SetValue(value);
+                getTrickSaberConfig().RightSaberSpinAnchorZOffset.SetValue(value); getTrickSaberConfig().Save();
         });
 
         BSML::Lite::CreateIncrementSetting(parent, "Throw Velocity Multiplier", 1, 0.1f,
             getTrickSaberConfig().RightSaberThrowVelocityMultiplier.GetValue(),
             0.5f, 5.0f,
             [](float value){
-                getTrickSaberConfig().RightSaberThrowVelocityMultiplier.SetValue(value);
+                getTrickSaberConfig().RightSaberThrowVelocityMultiplier.SetValue(value); getTrickSaberConfig().Save();
         });
 
         BSML::Lite::CreateIncrementSetting(parent, "Saber Return Duration", 2, 0.02f,
@@ -87,7 +87,7 @@ namespace TrickSaber::UI {
             0.02f, 1.5f,
             [](float value){
                 if (value < 0.01f) value = 0.02f;
-                getTrickSaberConfig().RightSaberReturnDuration.SetValue(value);
+                getTrickSaberConfig().RightSaberReturnDuration.SetValue(value); getTrickSaberConfig().Save();
         });
 
         BSML::Lite::CreateDropdown(parent, "Throw Button",
@@ -96,7 +96,7 @@ namespace TrickSaber::UI {
             [](StringW value) {
                 int selectedIndex = std::find(RightControllerButtonChoices.begin(),
                  RightControllerButtonChoices.end(), value) - RightControllerButtonChoices.begin();
-                getTrickSaberConfig().RightSaberThrowButton.SetValue(selectedIndex);
+                getTrickSaberConfig().RightSaberThrowButton.SetValue(selectedIndex); getTrickSaberConfig().Save();
             }
         );
 
@@ -110,34 +110,34 @@ namespace TrickSaber::UI {
             [](StringW value) {
                 int selectedIndex = std::find(LeftControllerButtonChoices.begin(),
                  LeftControllerButtonChoices.end(), value) - LeftControllerButtonChoices.begin();
-                getTrickSaberConfig().LeftSaberSpinButton.SetValue(selectedIndex);
+                getTrickSaberConfig().LeftSaberSpinButton.SetValue(selectedIndex); getTrickSaberConfig().Save();
             }
         );
 
         BSML::Lite::CreateToggle(parent, "Spin Clockwise",
          getTrickSaberConfig().LeftSaberSpinClockwise.GetValue(), [](bool value){
-            getTrickSaberConfig().LeftSaberSpinClockwise.SetValue(value);
+            getTrickSaberConfig().LeftSaberSpinClockwise.SetValue(value); getTrickSaberConfig().Save();
         });
         
         BSML::Lite::CreateIncrementSetting(parent, "Spin Speed", 1, 50.0f,
             getTrickSaberConfig().LeftSaberSpinSpeed.GetValue(),
             100.0f, 10000.0f,
             [](float value){
-                getTrickSaberConfig().LeftSaberSpinSpeed.SetValue(value);
+                getTrickSaberConfig().LeftSaberSpinSpeed.SetValue(value); getTrickSaberConfig().Save();
         });
 
         BSML::Lite::CreateIncrementSetting(parent, "Spin Anchor Z-Offset", 2, 0.05f,
             getTrickSaberConfig().LeftSaberSpinAnchorZOffset.GetValue(),
             -1.0f, 1.0f,
             [](float value){
-                getTrickSaberConfig().LeftSaberSpinAnchorZOffset.SetValue(value);
+                getTrickSaberConfig().LeftSaberSpinAnchorZOffset.SetValue(value); getTrickSaberConfig().Save();
         });
 
         BSML::Lite::CreateIncrementSetting(parent, "Throw Velocity Mult.", 1, 0.1f,
             getTrickSaberConfig().LeftSaberThrowVelocityMultiplier.GetValue(),
             0.5f, 5.0f,
             [](float value){
-                getTrickSaberConfig().LeftSaberThrowVelocityMultiplier.SetValue(value);
+                getTrickSaberConfig().LeftSaberThrowVelocityMultiplier.SetValue(value); getTrickSaberConfig().Save();
         });
 
         BSML::Lite::CreateDropdown(parent, "Throw Button",
@@ -146,7 +146,7 @@ namespace TrickSaber::UI {
             [](StringW value) {
                 int selectedIndex = std::find(LeftControllerButtonChoices.begin(),
                  LeftControllerButtonChoices.end(), value) - LeftControllerButtonChoices.begin();
-                getTrickSaberConfig().LeftSaberThrowButton.SetValue(selectedIndex);
+                getTrickSaberConfig().LeftSaberThrowButton.SetValue(selectedIndex); getTrickSaberConfig().Save();
             }
         );
 
@@ -155,7 +155,7 @@ namespace TrickSaber::UI {
             0.02f, 1.5f,
             [](float value){
                 if (value < 0.01f) value = 0.02f;
-                getTrickSaberConfig().LeftSaberReturnDuration.SetValue(value);
+                getTrickSaberConfig().LeftSaberReturnDuration.SetValue(value); getTrickSaberConfig().Save();
         });
 
         getLogger().info("[TS] [Settings] UI Created");
