@@ -5,6 +5,8 @@
 #include <sstream>
 #include <string>
 #include <filesystem>
+#include <cerrno>
+#include "logger.hpp"
 
 template<class T> struct TrickValue {
     T value;
@@ -15,6 +17,7 @@ template<class T> struct TrickValue {
 
 struct TrickSaberConfig {
     TrickValue<bool> ModEnabled{true};
+    TrickValue<bool> PerformTricksOnActualSabers{false};
     TrickValue<int> LeftSaberSpinButton{0}, LeftSaberThrowButton{0};
     TrickValue<bool> LeftSaberSpinClockwise{true};
     TrickValue<float> LeftSaberSpinSpeed{2000.0f}, LeftSaberSpinAnchorZOffset{-0.2f},
@@ -25,63 +28,67 @@ struct TrickSaberConfig {
         RightSaberThrowVelocityMultiplier{3.0f}, RightSaberReturnDuration{0.2f};
 
     static constexpr const char* Path =
-        "/sdcard/ModData/com.beatgames.beatsaber/Configs/TriickSaber.cfg";
+        "/sdcard/ModData/com.beatgames.beatsaber/Configs/TriickSaber.json";
 
     template<class Info> void Init(const Info&) { Load(); }
 
     void Save() const {
-        try {
-            std::filesystem::create_directories(
-                "/sdcard/ModData/com.beatgames.beatsaber/Configs");
-            std::ofstream file(Path, std::ios::trunc);
-            if (!file) return;
-#define WRITE_VALUE(name) file << #name << "=" << name.GetValue() << "\n";
-            WRITE_VALUE(ModEnabled)
-            WRITE_VALUE(LeftSaberSpinButton)
-            WRITE_VALUE(LeftSaberThrowButton)
-            WRITE_VALUE(LeftSaberSpinClockwise)
-            WRITE_VALUE(LeftSaberSpinSpeed)
-            WRITE_VALUE(LeftSaberSpinAnchorZOffset)
-            WRITE_VALUE(LeftSaberThrowVelocityMultiplier)
-            WRITE_VALUE(LeftSaberReturnDuration)
-            WRITE_VALUE(RightSaberSpinButton)
-            WRITE_VALUE(RightSaberThrowButton)
-            WRITE_VALUE(RightSaberSpinClockwise)
-            WRITE_VALUE(RightSaberSpinSpeed)
-            WRITE_VALUE(RightSaberSpinAnchorZOffset)
-            WRITE_VALUE(RightSaberThrowVelocityMultiplier)
-            WRITE_VALUE(RightSaberReturnDuration)
-#undef WRITE_VALUE
-        } catch (...) { /* Storage unavailable: retain settings in memory. */ }
+        std::ofstream file(std::string(Path)+".tmp", std::ios::trunc);
+        if (!file) { getLogger().error("[TS] Config open failed errno={}", errno); return; }
+        file << std::boolalpha << "{";
+        file << "\"Enable TriickSaber Mod\":" << ModEnabled.GetValue();
+        file << ",\"Perform Tricks on Actual Sabers\":" << PerformTricksOnActualSabers.GetValue();
+        file << ",\"Left Saber Spin Button\":" << LeftSaberSpinButton.GetValue();
+        file << ",\"Left Saber Throw Button\":" << LeftSaberThrowButton.GetValue();
+        file << ",\"Left Spin Clockwise\":" << LeftSaberSpinClockwise.GetValue();
+        file << ",\"Left Spin Speed\":" << LeftSaberSpinSpeed.GetValue();
+        file << ",\"Left Spin Anchor Z-Offset\":" << LeftSaberSpinAnchorZOffset.GetValue();
+        file << ",\"Left Throw Velocity Multiplier\":" << LeftSaberThrowVelocityMultiplier.GetValue();
+        file << ",\"Left Saber Return Duration (sec)\":" << LeftSaberReturnDuration.GetValue();
+        file << ",\"Right Saber Spin Button\":" << RightSaberSpinButton.GetValue();
+        file << ",\"Right Saber Throw Button\":" << RightSaberThrowButton.GetValue();
+        file << ",\"Right Spin Clockwise\":" << RightSaberSpinClockwise.GetValue();
+        file << ",\"Right Spin Speed\":" << RightSaberSpinSpeed.GetValue();
+        file << ",\"Right Spin Anchor Z-Offset\":" << RightSaberSpinAnchorZOffset.GetValue();
+        file << ",\"Right Throw Velocity Multiplier\":" << RightSaberThrowVelocityMultiplier.GetValue();
+        file << ",\"Right Saber Return Duration (sec)\":" << RightSaberReturnDuration.GetValue();
+        file << "}";
+        file.close();
+        if (!file || std::rename((std::string(Path)+".tmp").c_str(), Path)!=0) {
+            getLogger().error("[TS] Config save failed errno={}", errno); return;
+        }
+        getLogger().info("[TS] JSON config saved");
     }
-
     void Load() {
         std::ifstream file(Path);
-        if (!file) return;
-        std::string line;
-        while (std::getline(file, line)) {
-            const auto split = line.find('=');
-            if (split == std::string::npos) continue;
-            const auto key = line.substr(0, split);
-            std::istringstream input(line.substr(split + 1));
-#define READ_VALUE(name) if (key == #name) { decltype(name.value) v{}; if (input >> v) name.SetValue(v); continue; }
-            READ_VALUE(ModEnabled)
-            READ_VALUE(LeftSaberSpinButton)
-            READ_VALUE(LeftSaberThrowButton)
-            READ_VALUE(LeftSaberSpinClockwise)
-            READ_VALUE(LeftSaberSpinSpeed)
-            READ_VALUE(LeftSaberSpinAnchorZOffset)
-            READ_VALUE(LeftSaberThrowVelocityMultiplier)
-            READ_VALUE(LeftSaberReturnDuration)
-            READ_VALUE(RightSaberSpinButton)
-            READ_VALUE(RightSaberThrowButton)
-            READ_VALUE(RightSaberSpinClockwise)
-            READ_VALUE(RightSaberSpinSpeed)
-            READ_VALUE(RightSaberSpinAnchorZOffset)
-            READ_VALUE(RightSaberThrowVelocityMultiplier)
-            READ_VALUE(RightSaberReturnDuration)
-#undef READ_VALUE
-        }
+        if (!file) { getLogger().error("[TS] Config load failed errno={}", errno); return; }
+        std::string json((std::istreambuf_iterator<char>(file)), {});
+        auto read = [&](const char* key, auto& setting) {
+            auto pos=json.find(std::string("\"")+key+"\"");
+            if(pos==std::string::npos) return;
+            pos=json.find(':',pos);
+            if(pos==std::string::npos) return;
+            std::istringstream input(json.substr(pos+1));
+            decltype(setting.value) v{};
+            if(input >> std::boolalpha >> v) setting.SetValue(v);
+        };
+        read("Enable TriickSaber Mod", ModEnabled);
+        read("Perform Tricks on Actual Sabers", PerformTricksOnActualSabers);
+        read("Left Saber Spin Button", LeftSaberSpinButton);
+        read("Left Saber Throw Button", LeftSaberThrowButton);
+        read("Left Spin Clockwise", LeftSaberSpinClockwise);
+        read("Left Spin Speed", LeftSaberSpinSpeed);
+        read("Left Spin Anchor Z-Offset", LeftSaberSpinAnchorZOffset);
+        read("Left Throw Velocity Multiplier", LeftSaberThrowVelocityMultiplier);
+        read("Left Saber Return Duration (sec)", LeftSaberReturnDuration);
+        read("Right Saber Spin Button", RightSaberSpinButton);
+        read("Right Saber Throw Button", RightSaberThrowButton);
+        read("Right Spin Clockwise", RightSaberSpinClockwise);
+        read("Right Spin Speed", RightSaberSpinSpeed);
+        read("Right Spin Anchor Z-Offset", RightSaberSpinAnchorZOffset);
+        read("Right Throw Velocity Multiplier", RightSaberThrowVelocityMultiplier);
+        read("Right Saber Return Duration (sec)", RightSaberReturnDuration);
+        getLogger().info("[TS] JSON loaded LS={} LT={} RS={} RT={}", LeftSaberSpinButton.GetValue(), LeftSaberThrowButton.GetValue(), RightSaberSpinButton.GetValue(), RightSaberThrowButton.GetValue());
         // Prevent corrupt or stale config files from indexing beyond UI choices.
         if (LeftSaberSpinButton.value < 0 || LeftSaberSpinButton.value > 4) LeftSaberSpinButton.value = 0;
         if (RightSaberSpinButton.value < 0 || RightSaberSpinButton.value > 4) RightSaberSpinButton.value = 0;
