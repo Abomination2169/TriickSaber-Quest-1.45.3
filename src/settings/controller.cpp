@@ -21,6 +21,18 @@ std::vector<std::string_view> TrickSaber::UI::LeftControllerButtonChoices = {
 
 
 namespace TrickSaber::UI {
+    static int ButtonIndex(StringW value, const std::vector<std::string_view>& choices) {
+        std::string selected = static_cast<std::string>(value);
+        for (size_t i = 0; i < choices.size(); ++i) {
+            if (selected == choices[i]) {
+                getLogger().info("[TS] Settings button '{}' index={}", selected, i);
+                return static_cast<int>(i);
+            }
+        }
+        getLogger().error("[TS] Unrecognized button '{}'", selected);
+        return -1;
+    }
+
     void SettingsViewControllerDidActivate(
         HMUI::ViewController* self,
         bool firstActivation,
@@ -51,8 +63,8 @@ namespace TrickSaber::UI {
             RightControllerButtonChoices[getTrickSaberConfig().RightSaberSpinButton.GetValue()],
             RightControllerButtonChoices,
             [](StringW value) {
-                int selectedIndex = std::find(RightControllerButtonChoices.begin(),
-                 RightControllerButtonChoices.end(), value) - RightControllerButtonChoices.begin();
+                int selectedIndex = ButtonIndex(value, RightControllerButtonChoices);
+                if (selectedIndex < 0) return;
                 getTrickSaberConfig().RightSaberSpinButton.SetValue(selectedIndex); getTrickSaberConfig().Save();
             }
         );
@@ -95,8 +107,8 @@ namespace TrickSaber::UI {
             RightControllerButtonChoices[getTrickSaberConfig().RightSaberThrowButton.GetValue()],
             RightControllerButtonChoices,
             [](StringW value) {
-                int selectedIndex = std::find(RightControllerButtonChoices.begin(),
-                 RightControllerButtonChoices.end(), value) - RightControllerButtonChoices.begin();
+                int selectedIndex = ButtonIndex(value, RightControllerButtonChoices);
+                if (selectedIndex < 0) return;
                 getTrickSaberConfig().RightSaberThrowButton.SetValue(selectedIndex); getTrickSaberConfig().Save();
             }
         );
@@ -109,8 +121,8 @@ namespace TrickSaber::UI {
             LeftControllerButtonChoices[getTrickSaberConfig().LeftSaberSpinButton.GetValue()],
             LeftControllerButtonChoices,
             [](StringW value) {
-                int selectedIndex = std::find(LeftControllerButtonChoices.begin(),
-                 LeftControllerButtonChoices.end(), value) - LeftControllerButtonChoices.begin();
+                int selectedIndex = ButtonIndex(value, LeftControllerButtonChoices);
+                if (selectedIndex < 0) return;
                 getTrickSaberConfig().LeftSaberSpinButton.SetValue(selectedIndex); getTrickSaberConfig().Save();
             }
         );
@@ -145,8 +157,8 @@ namespace TrickSaber::UI {
             LeftControllerButtonChoices[getTrickSaberConfig().LeftSaberThrowButton.GetValue()],
             LeftControllerButtonChoices,
             [](StringW value) {
-                int selectedIndex = std::find(LeftControllerButtonChoices.begin(),
-                 LeftControllerButtonChoices.end(), value) - LeftControllerButtonChoices.begin();
+                int selectedIndex = ButtonIndex(value, LeftControllerButtonChoices);
+                if (selectedIndex < 0) return;
                 getTrickSaberConfig().LeftSaberThrowButton.SetValue(selectedIndex); getTrickSaberConfig().Save();
             }
         );
