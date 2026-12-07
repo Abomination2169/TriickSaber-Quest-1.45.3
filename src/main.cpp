@@ -9,8 +9,8 @@ const float DEG2RAD_CONSTANT = M_PI / 180.0f;
 const float RAD2DEG_CONSTANT = 180.0f / M_PI;
 
 // --- Global Saber Transform References using SafePtrUnity ---
-static i2c::safe_ptr<UnityEngine::Transform*> leftSaberTransform;
-static i2c::safe_ptr<UnityEngine::Transform*> rightSaberTransform;
+static safe_ptr<UnityEngine::Transform*> leftSaberTransform;
+static safe_ptr<UnityEngine::Transform*> rightSaberTransform;
 
 // --- Original Saber Local Poses (Quaternions and Vector3 are value types) ---
 static UnityEngine::Quaternion originalLeftSaberLocalRotation;
@@ -24,8 +24,8 @@ static SaberInteractionState leftSaberState = SaberInteractionState::Held;
 static SaberInteractionState rightSaberState = SaberInteractionState::Held;
 
 // --- Original Parent References ---
-static i2c::safe_ptr<UnityEngine::Transform*> leftSaberOriginalParent;
-static i2c::safe_ptr<UnityEngine::Transform*> rightSaberOriginalParent;
+static safe_ptr<UnityEngine::Transform*> leftSaberOriginalParent;
+static safe_ptr<UnityEngine::Transform*> rightSaberOriginalParent;
 
 // --- Controller Velocity & Simulated Throw State ---
 static UnityEngine::Vector3 leftControllerVelocity;
@@ -55,8 +55,8 @@ static UnityEngine::Vector3 rightSaberThrowReleasePosition;
 static UnityEngine::Quaternion rightSaberThrowReleaseRotation;
 
 // --- Hand/Controller Transforms (for re-attachment and velocity calc) ---
-static i2c::safe_ptr<UnityEngine::Transform*> leftHandTransform;
-static i2c::safe_ptr<UnityEngine::Transform*> rightHandTransform;
+static safe_ptr<UnityEngine::Transform*> leftHandTransform;
+static safe_ptr<UnityEngine::Transform*> rightHandTransform;
 
 // --- Misc Flags & Constants ---
 static bool mainMenuHasLoaded = false; // Optional safety for saber init
@@ -69,22 +69,22 @@ const float MIN_THROW_SPEED_FOR_CROSS_PRODUCT_ROTATION = 0.2f;        // Min thr
 // --- Helper function to map configured index to OVRInput::Button ---
 static bool ReadButton(int index, bool left) {
     if (index < 1 || index > 4) return false;
-    using namespace UnityEngine::XR;
-    const auto node = left ? XRNode::LeftHand : XRNode::RightHand;
-    auto device = InputDevices::GetDeviceAtXRNode(node);
-    bool pressed = false;
-    const char* usage = nullptr;
+    const auto controller = left
+        ? GlobalNamespace::OVRInput_Controller::LTouch
+        : GlobalNamespace::OVRInput_Controller::RTouch;
+    GlobalNamespace::OVRInput_RawButton button;
     switch (index) {
-        case 1: usage = "primaryButton"; break;
-        case 2: usage = "secondaryButton"; break;
-        case 3: usage = "triggerButton"; break;
-        case 4: usage = "gripButton"; break;
+        case 1: button = left ? GlobalNamespace::OVRInput_RawButton::X
+                              : GlobalNamespace::OVRInput_RawButton::A; break;
+        case 2: button = left ? GlobalNamespace::OVRInput_RawButton::Y
+                              : GlobalNamespace::OVRInput_RawButton::B; break;
+        case 3: button = left ? GlobalNamespace::OVRInput_RawButton::LIndexTrigger
+                              : GlobalNamespace::OVRInput_RawButton::RIndexTrigger; break;
+        case 4: button = left ? GlobalNamespace::OVRInput_RawButton::LHandTrigger
+                              : GlobalNamespace::OVRInput_RawButton::RHandTrigger; break;
+        default: return false;
     }
-    if (usage) {
-        InputFeatureUsage_1<bool> feature{StringW(usage)};
-        device.TryGetFeatureValue(feature, byref(pressed));
-    }
-    return pressed;
+    return GlobalNamespace::OVRInput::Get(button, controller);
 }
 
 // --- Hook for MainMenuViewController ---
