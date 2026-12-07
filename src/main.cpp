@@ -9,8 +9,8 @@ const float DEG2RAD_CONSTANT = M_PI / 180.0f;
 const float RAD2DEG_CONSTANT = 180.0f / M_PI;
 
 // --- Global Saber Transform References using SafePtrUnity ---
-static SafePtrUnity<UnityEngine::Transform> leftSaberTransform;
-static SafePtrUnity<UnityEngine::Transform> rightSaberTransform;
+static i2c::safe_ptr<UnityEngine::Transform*> leftSaberTransform;
+static i2c::safe_ptr<UnityEngine::Transform*> rightSaberTransform;
 
 // --- Original Saber Local Poses (Quaternions and Vector3 are value types) ---
 static UnityEngine::Quaternion originalLeftSaberLocalRotation;
@@ -24,8 +24,8 @@ static SaberInteractionState leftSaberState = SaberInteractionState::Held;
 static SaberInteractionState rightSaberState = SaberInteractionState::Held;
 
 // --- Original Parent References ---
-static SafePtrUnity<UnityEngine::Transform> leftSaberOriginalParent;
-static SafePtrUnity<UnityEngine::Transform> rightSaberOriginalParent;
+static i2c::safe_ptr<UnityEngine::Transform*> leftSaberOriginalParent;
+static i2c::safe_ptr<UnityEngine::Transform*> rightSaberOriginalParent;
 
 // --- Controller Velocity & Simulated Throw State ---
 static UnityEngine::Vector3 leftControllerVelocity;
@@ -55,8 +55,8 @@ static UnityEngine::Vector3 rightSaberThrowReleasePosition;
 static UnityEngine::Quaternion rightSaberThrowReleaseRotation;
 
 // --- Hand/Controller Transforms (for re-attachment and velocity calc) ---
-static SafePtrUnity<UnityEngine::Transform> leftHandTransform;
-static SafePtrUnity<UnityEngine::Transform> rightHandTransform;
+static i2c::safe_ptr<UnityEngine::Transform*> leftHandTransform;
+static i2c::safe_ptr<UnityEngine::Transform*> rightHandTransform;
 
 // --- Misc Flags & Constants ---
 static bool mainMenuHasLoaded = false; // Optional safety for saber init
@@ -545,7 +545,7 @@ extern "C" __attribute__((visibility("default"))) void setup(CModInfo& info) {
 }
 
 extern "C" __attribute__((visibility("default"))) void late_load() {
-    il2cpp_functions::Init();
+    i2c::functions::initialize();
 
     getTrickSaberConfig().Init(modInfo);
 
