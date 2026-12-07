@@ -4,7 +4,7 @@
   "info": {
     "name": "TriickSaber",
     "id": "TriickSaber",
-    "version": "0.3.9",
+    "version": "0.4.0",
     "url": null,
     "additionalData": {
       "cmake": true,
@@ -48,6 +48,6 @@
   ],
   "workspace": {
     "ndk": "^27.2.12479018",
-    "qmodOutput": "./TriickSaber-Quest-1.45.3-v0.3.9.qmod"
+    "qmodOutput": "./TriickSaber-Quest-1.45.3-v0.4.0.qmod"
   }
 }
