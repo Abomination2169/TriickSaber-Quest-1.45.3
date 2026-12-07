@@ -131,7 +131,7 @@ MAKE_HOOK_MATCH(SaberModelController_Init_Hook, &GlobalNamespace::SaberModelCont
     GlobalNamespace::SaberModelController* self, UnityEngine::Transform* parent, GlobalNamespace::Saber* saber, UnityEngine::Color color, StringW name) {
     SaberModelController_Init_Hook(self, parent, saber, color, name);
     if (!saber) { getLogger().error("[TS] [SMC] Saber is null"); return; }
-    UnityEngine::Transform* currentSaberActualTransform = getTrickSaberConfig().PerformTricksOnActualSabers.GetValue() ? saber->get_transform() : self->get_transform();
+    UnityEngine::Transform* currentSaberActualTransform = saber->get_transform();
     if (!currentSaberActualTransform) { getLogger().error("[TS] [SMC] Saber transform is null"); return; }
 
     GlobalNamespace::SaberType saberType = saber->get_saberType();
@@ -381,6 +381,9 @@ MAKE_HOOK_MATCH(TrickSaberInputUpdateHook, &GlobalNamespace::SaberManager::Updat
             }
 
             if (t >= 1.0f) {
+                leftSaberTransform->SetParent(leftSaberOriginalParent.ptr(), false);
+                leftSaberTransform->set_localPosition(originalLeftSaberLocalPosition);
+                leftSaberTransform->set_localRotation(originalLeftSaberLocalRotation);
                 leftSaberState = SaberInteractionState::Held;
                 getLogger().info("[TS] [FixedUpdate] [Left Saber] Returned to hand");
                 // The Held block will handle final parenting and position setting next frame
@@ -549,6 +552,9 @@ MAKE_HOOK_MATCH(TrickSaberInputUpdateHook, &GlobalNamespace::SaberManager::Updat
             }
 
             if (t >= 1.0f) {
+                rightSaberTransform->SetParent(rightSaberOriginalParent.ptr(), false);
+                rightSaberTransform->set_localPosition(originalRightSaberLocalPosition);
+                rightSaberTransform->set_localRotation(originalRightSaberLocalRotation);
                 rightSaberState = SaberInteractionState::Held;
                 getLogger().info("[TS] [FixedUpdate] [Right Saber] Returned to hand");
             }
