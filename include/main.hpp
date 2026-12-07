@@ -4,7 +4,7 @@
 #include "UnityEngine/Color.hpp"
 #include "UnityEngine/XR/InputDevices.hpp"
 #include "UnityEngine/XR/InputDevice.hpp"
-#include "UnityEngine/XR/CommonUsages.hpp"
+#include "UnityEngine/XR/InputFeatureUsage_1.hpp"
 #include "UnityEngine/XR/XRNode.hpp"
 #include "GlobalNamespace/SaberModelController.hpp"
 #include "GlobalNamespace/Saber.hpp"
