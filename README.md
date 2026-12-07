@@ -1,6 +1,8 @@
 # TriickSaber — Quest 1.45.3 Port
 
-A standalone Quest port for Beat Saber 1.45.3 (30054), based on the tested v0.4.1 implementation. Perform saber spins and throws with configurable controller bindings, speed, pivot and recall duration.
+[![TriickSaber — Beat Saber](Cover.png)]
+
+A standalone Quest port for Beat Saber 1.45.3 (30054) Perform saber spins and throws with configurable controller bindings, speed, pivot and recall duration.
 
 ## Credits
 
