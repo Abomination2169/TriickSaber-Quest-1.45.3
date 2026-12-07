@@ -2,6 +2,8 @@
 #include "bsml/shared/BSML.hpp"
 #include "settings/config.hpp"
 #include "logger.hpp"
+#include "UnityEngine/UI/LayoutElement.hpp"
+#include "TMPro/TextAlignmentOptions.hpp"
 
 std::vector<std::string_view> TrickSaber::UI::RightControllerButtonChoices = {
     "None",
@@ -21,6 +23,17 @@ std::vector<std::string_view> TrickSaber::UI::LeftControllerButtonChoices = {
 
 
 namespace TrickSaber::UI {
+    static void CreateSectionHeading(UnityEngine::Transform* parent, const char* title) {
+        auto* heading = BSML::Lite::CreateText(parent, title);
+        heading->set_alignment(TMPro::TextAlignmentOptions::Center);
+        auto* object = heading->get_gameObject();
+        auto* layout = object->GetComponent<UnityEngine::UI::LayoutElement*>();
+        if (!layout) layout = object->AddComponent<UnityEngine::UI::LayoutElement*>();
+        layout->set_minHeight(12.0f);
+        layout->set_preferredHeight(12.0f);
+        layout->set_flexibleHeight(0.0f);
+    }
+
     static int ButtonIndex(StringW value, const std::vector<std::string_view>& choices) {
         std::string selected = static_cast<std::string>(value);
         for (size_t i = 0; i < choices.size(); ++i) {
@@ -57,7 +70,7 @@ namespace TrickSaber::UI {
 
 
         // Right Saber Settings:
-        BSML::Lite::CreateText(parent, "--- Right Saber Controls ---");
+        CreateSectionHeading(parent, "Right Saber Controls");
 
         BSML::Lite::CreateDropdown(parent, "Spin Button",
             RightControllerButtonChoices[getTrickSaberConfig().RightSaberSpinButton.GetValue()],
@@ -115,7 +128,7 @@ namespace TrickSaber::UI {
 
 
         // Left Saber Settings:
-        BSML::Lite::CreateText(parent, "--- Left Saber Controls ---");
+        CreateSectionHeading(parent, "Left Saber Controls");
 
         BSML::Lite::CreateDropdown(parent, "Spin Button",
             LeftControllerButtonChoices[getTrickSaberConfig().LeftSaberSpinButton.GetValue()],
