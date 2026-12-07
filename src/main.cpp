@@ -1,5 +1,6 @@
 #include "main.hpp"
 #include "logger.hpp"
+#include "metacore-bs/shared/game.hpp"
 #include "UnityEngine/InputSystem/InputAction.hpp"
 #include "UnityEngine/InputSystem/InputActionType.hpp"
 #include <string>
@@ -583,6 +584,14 @@ extern "C" __attribute__((visibility("default"))) void late_load() {
     // Register settings
     bool registrationSuccess = BSML::Register::RegisterSettingsMenu("TriickSaber Settings",
      TrickSaber::UI::SettingsViewControllerDidActivate, false);
+
+    // Keep leaderboard submission disabled for this entire mod session.
+    MetaCore::Game::SetScoreSubmission(MOD_ID, false);
+    if (!MetaCore::Game::GetScoreSubmissionDisablers().contains(MOD_ID)) {
+        getLogger().error("[TS] Score protection unavailable; gameplay hooks not installed");
+        return;
+    }
+    getLogger().info("[TS] Session score submission disabled");
 
     // Install hooks
     auto logger = Paper::ConstLoggerContext("TriickSaber");
