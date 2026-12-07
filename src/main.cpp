@@ -1,5 +1,8 @@
 #include "main.hpp"
 #include "logger.hpp"
+#include "UnityEngine/InputSystem/InputAction.hpp"
+#include "UnityEngine/InputSystem/InputActionType.hpp"
+#include <string>
 
 #ifndef M_PI
     #define M_PI 3.14159265358979323846
@@ -67,24 +70,30 @@ const float MIN_THROW_SPEED_FOR_CROSS_PRODUCT_ROTATION = 0.2f;        // Min thr
 
 
 // --- Helper function to map configured index to OVRInput::Button ---
+// Reconstruct the InputAction binding path present in the v0.3.6 binary.
 static bool ReadButton(int index, bool left) {
     if (index < 1 || index > 4) return false;
-    const auto controller = left
-        ? GlobalNamespace::OVRInput_Controller::LTouch
-        : GlobalNamespace::OVRInput_Controller::RTouch;
-    GlobalNamespace::OVRInput_RawButton button;
-    switch (index) {
-        case 1: button = left ? GlobalNamespace::OVRInput_RawButton::X
-                              : GlobalNamespace::OVRInput_RawButton::A; break;
-        case 2: button = left ? GlobalNamespace::OVRInput_RawButton::Y
-                              : GlobalNamespace::OVRInput_RawButton::B; break;
-        case 3: button = left ? GlobalNamespace::OVRInput_RawButton::LIndexTrigger
-                              : GlobalNamespace::OVRInput_RawButton::RIndexTrigger; break;
-        case 4: button = left ? GlobalNamespace::OVRInput_RawButton::LHandTrigger
-                              : GlobalNamespace::OVRInput_RawButton::RHandTrigger; break;
-        default: return false;
+    using namespace UnityEngine::InputSystem;
+    static safe_ptr<InputAction*> actions[2][4];
+    static bool previous[2][4]{};
+    const int hand = left ? 0 : 1;
+    const char* controls[] = {"primaryButton", "secondaryButton", "trigger", "grip"};
+    auto& action = actions[hand][index-1];
+    if (!action) {
+        std::string binding = std::string("<XRController>") +
+            (left ? "{LeftHand}/" : "{RightHand}/") + controls[index-1];
+        action = InputAction::New_ctor(StringW("TriickSaber"), InputActionType::Button,
+            StringW(binding), nullptr, nullptr, nullptr);
+        if (!action) return false;
+        action->Enable();
+        getLogger().info("[TS] Input action enabled: {}", binding);
     }
-    return GlobalNamespace::OVRInput::Get(button, controller);
+    bool pressed = action->IsPressed();
+    if (pressed != previous[hand][index-1]) {
+        previous[hand][index-1] = pressed;
+        getLogger().info("[TS] Input hand={} button={} pressed={}", hand, index, pressed);
+    }
+    return pressed;
 }
 
 // --- Hook for MainMenuViewController ---
@@ -183,6 +192,17 @@ MAKE_HOOK_MATCH(TrickSaberInputUpdateHook, &GlobalNamespace::SaberManager::Updat
 
     float deltaTime = UnityEngine::Time::get_deltaTime();
     if (deltaTime <= 0.00001f) deltaTime = 1.0f / 90.0f;
+
+    // Poll assigned inputs independently of model availability for diagnostics.
+    ReadButton(getTrickSaberConfig().LeftSaberSpinButton.GetValue(), true);
+    ReadButton(getTrickSaberConfig().LeftSaberThrowButton.GetValue(), true);
+    ReadButton(getTrickSaberConfig().RightSaberSpinButton.GetValue(), false);
+    ReadButton(getTrickSaberConfig().RightSaberThrowButton.GetValue(), false);
+    static bool reported = false;
+    if (!reported) {
+        reported = true;
+        getLogger().info("[TS] Gameplay update reached; left={} right={}", bool(leftSaberTransform), bool(rightSaberTransform));
+    }
 
     // --- Calculate Controller Linear Velocities ---
     if (leftHandTransform) {
