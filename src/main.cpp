@@ -70,14 +70,19 @@ const float MIN_THROW_SPEED_FOR_CROSS_PRODUCT_ROTATION = 0.2f;        // Min thr
 static bool ReadButton(int index, bool left) {
     if (index < 1 || index > 4) return false;
     using namespace UnityEngine::XR;
-    auto node = left ? XRNode::LeftHand : XRNode::RightHand;
+    const auto node = left ? XRNode::LeftHand : XRNode::RightHand;
     auto device = InputDevices::GetDeviceAtXRNode(node);
     bool pressed = false;
+    const char* usage = nullptr;
     switch (index) {
-        case 1: device.TryGetFeatureValue(CommonUsages::get_primaryButton(), byref(pressed)); break;
-        case 2: device.TryGetFeatureValue(CommonUsages::get_secondaryButton(), byref(pressed)); break;
-        case 3: device.TryGetFeatureValue(CommonUsages::get_triggerButton(), byref(pressed)); break;
-        case 4: device.TryGetFeatureValue(CommonUsages::get_gripButton(), byref(pressed)); break;
+        case 1: usage = "primaryButton"; break;
+        case 2: usage = "secondaryButton"; break;
+        case 3: usage = "triggerButton"; break;
+        case 4: usage = "gripButton"; break;
+    }
+    if (usage) {
+        InputFeatureUsage_1<bool> feature{StringW(usage)};
+        device.TryGetFeatureValue(feature, byref(pressed));
     }
     return pressed;
 }
