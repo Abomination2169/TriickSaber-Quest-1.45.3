@@ -1,4 +1,5 @@
 #include "settings/controller.hpp"
+#include "bsml/shared/BSML.hpp"
 #include "settings/config.hpp"
 #include "logger.hpp"
 
