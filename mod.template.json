@@ -15,5 +15,6 @@
     "${binary}"
   ],
   "libraryFiles": [],
-  "fileCopies": []
+  "fileCopies": [],
+  "coverImage": "Cover.png"
 }
