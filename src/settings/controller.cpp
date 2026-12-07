@@ -26,7 +26,7 @@ namespace TrickSaber::UI {
     static void CreateSectionHeading(UnityEngine::Transform* parent, const char* title) {
         auto* heading = BSML::Lite::CreateText(parent, title);
         heading->set_alignment(TMPro::TextAlignmentOptions::Center);
-        auto* object = heading->get_gameObject();
+        auto object = heading->get_gameObject();
         auto* layout = object->GetComponent<UnityEngine::UI::LayoutElement*>();
         if (!layout) layout = object->AddComponent<UnityEngine::UI::LayoutElement*>();
         layout->set_minHeight(12.0f);
