@@ -67,25 +67,19 @@ const float MIN_THROW_SPEED_FOR_CROSS_PRODUCT_ROTATION = 0.2f;        // Min thr
 
 
 // --- Helper function to map configured index to OVRInput::Button ---
-GlobalNamespace::OVRInput::Button GetOVRButtonForConfig(int configuredButtonIndex, bool isLeftController) {
-    if (configuredButtonIndex == 0) return GlobalNamespace::OVRInput::Button::None;
-    if (isLeftController) {
-        switch (configuredButtonIndex) {
-            case 1: return GlobalNamespace::OVRInput::Button::One;
-            case 2: return GlobalNamespace::OVRInput::Button::Two;
-            case 3: return GlobalNamespace::OVRInput::Button::PrimaryIndexTrigger;
-            case 4: return GlobalNamespace::OVRInput::Button::PrimaryHandTrigger;
-            default: return GlobalNamespace::OVRInput::Button::None;
-        }
-    } else { // Right Controller
-        switch (configuredButtonIndex) {
-            case 1: return GlobalNamespace::OVRInput::Button::One;
-            case 2: return GlobalNamespace::OVRInput::Button::Two;
-            case 3: return GlobalNamespace::OVRInput::Button::PrimaryIndexTrigger;
-            case 4: return GlobalNamespace::OVRInput::Button::PrimaryHandTrigger;
-            default: return GlobalNamespace::OVRInput::Button::None;
-        }
+static bool ReadButton(int index, bool left) {
+    if (index < 1 || index > 4) return false;
+    using namespace UnityEngine::XR;
+    auto node = left ? XRNode::LeftHand : XRNode::RightHand;
+    auto device = InputDevices::GetDeviceAtXRNode(node);
+    bool pressed = false;
+    switch (index) {
+        case 1: device.TryGetFeatureValue(CommonUsages::get_primaryButton(), byref(pressed)); break;
+        case 2: device.TryGetFeatureValue(CommonUsages::get_secondaryButton(), byref(pressed)); break;
+        case 3: device.TryGetFeatureValue(CommonUsages::get_triggerButton(), byref(pressed)); break;
+        case 4: device.TryGetFeatureValue(CommonUsages::get_gripButton(), byref(pressed)); break;
     }
+    return pressed;
 }
 
 // --- Hook for MainMenuViewController ---
@@ -120,8 +114,8 @@ MAKE_HOOK_MATCH(MainMenuViewController_DidActivate_Hook, &GlobalNamespace::MainM
 
 // --- Hook to find Sabers via SaberModelController::Init ---
 MAKE_HOOK_MATCH(SaberModelController_Init_Hook, &GlobalNamespace::SaberModelController::Init, void,
-    GlobalNamespace::SaberModelController* self, UnityEngine::Transform* parent, GlobalNamespace::Saber* saber) {
-    SaberModelController_Init_Hook(self, parent, saber);
+    GlobalNamespace::SaberModelController* self, UnityEngine::Transform* parent, GlobalNamespace::Saber* saber, UnityEngine::Color color, StringW name) {
+    SaberModelController_Init_Hook(self, parent, saber, color, name);
     if (!saber) { getLogger().error("[TS] [SMC] Saber is null"); return; }
     UnityEngine::Transform* currentSaberActualTransform = saber->get_transform();
     if (!currentSaberActualTransform) { getLogger().error("[TS] [SMC] Saber transform is null"); return; }
@@ -134,6 +128,8 @@ MAKE_HOOK_MATCH(SaberModelController_Init_Hook, &GlobalNamespace::SaberModelCont
             originalLeftSaberLocalPosition = leftSaberTransform->get_localPosition();
             leftSaberOriginalParent = leftSaberTransform->get_parent();
             leftHandTransform = leftSaberOriginalParent.ptr();
+            if (leftHandTransform) prevLeftHandPos = leftHandTransform->get_position();
+            leftThrowButtonPressedLastFrame = false;
             leftSaberState = SaberInteractionState::Held;
             leftSpinActive = false;
             getLogger().info("[TS] [SMC] Found/Updated Left Saber (SaberA)");
@@ -145,6 +141,8 @@ MAKE_HOOK_MATCH(SaberModelController_Init_Hook, &GlobalNamespace::SaberModelCont
             originalRightSaberLocalPosition = rightSaberTransform->get_localPosition();
             rightSaberOriginalParent = rightSaberTransform->get_parent();
             rightHandTransform = rightSaberOriginalParent.ptr();
+            if (rightHandTransform) prevRightHandPos = rightHandTransform->get_position();
+            rightThrowButtonPressedLastFrame = false;
             rightSaberState = SaberInteractionState::Held;
             rightSpinActive = false;
             getLogger().info("[TS] [SMC] Found/Updated Right Saber (SaberB)");
@@ -153,7 +151,7 @@ MAKE_HOOK_MATCH(SaberModelController_Init_Hook, &GlobalNamespace::SaberModelCont
 }
 
 // --- Input Hook with Spin and Throw Logic ---
-MAKE_HOOK_MATCH(TrickSaberInputUpdateHook, &GlobalNamespace::OculusVRHelper::FixedUpdate, void, GlobalNamespace::OculusVRHelper* self) {
+MAKE_HOOK_MATCH(TrickSaberInputUpdateHook, &GlobalNamespace::SaberManager::Update, void, GlobalNamespace::SaberManager* self) {
     TrickSaberInputUpdateHook(self);
 
     // --- Mod Enabled Check ---
@@ -199,8 +197,7 @@ MAKE_HOOK_MATCH(TrickSaberInputUpdateHook, &GlobalNamespace::OculusVRHelper::Fix
         int leftThrowBtnIdx = getTrickSaberConfig().LeftSaberThrowButton.GetValue();
         bool leftThrowInputPressed = false;
         if (leftThrowBtnIdx > 0) {
-            leftThrowInputPressed = GlobalNamespace::OVRInput::Get(GetOVRButtonForConfig(
-                leftThrowBtnIdx, true), GlobalNamespace::OVRInput::Controller::LTouch);
+            leftThrowInputPressed = ReadButton(leftThrowBtnIdx, true);
         }
 
         if (leftThrowInputPressed && leftSaberState == SaberInteractionState::Held && !leftThrowButtonPressedLastFrame) {
@@ -273,8 +270,7 @@ MAKE_HOOK_MATCH(TrickSaberInputUpdateHook, &GlobalNamespace::OculusVRHelper::Fix
         // --- Handle Player-Controlled Spin ---
         int leftSpinBtnIdx = getTrickSaberConfig().LeftSaberSpinButton.GetValue();
         if (leftSpinBtnIdx > 0 && leftSaberState == SaberInteractionState::Held) {
-            bool spinInputPressed = GlobalNamespace::OVRInput::Get(GetOVRButtonForConfig(
-                leftSpinBtnIdx, true), GlobalNamespace::OVRInput::Controller::LTouch);
+            bool spinInputPressed = ReadButton(leftSpinBtnIdx, true);
             if (spinInputPressed && !leftSpinActive) {
                 leftSpinActive = true; getLogger().info("[TS] [FixedUpdate] [Left Saber] Spin Activated");
             } else if (!spinInputPressed && leftSpinActive) {
@@ -375,8 +371,7 @@ MAKE_HOOK_MATCH(TrickSaberInputUpdateHook, &GlobalNamespace::OculusVRHelper::Fix
         int rightThrowBtnIdx = getTrickSaberConfig().RightSaberThrowButton.GetValue();
         bool rightThrowInputPressed = false;
         if (rightThrowBtnIdx > 0) {
-            rightThrowInputPressed = GlobalNamespace::OVRInput::Get(GetOVRButtonForConfig(
-                rightThrowBtnIdx, false), GlobalNamespace::OVRInput::Controller::RTouch);
+            rightThrowInputPressed = ReadButton(rightThrowBtnIdx, false);
         }
 
         if (rightThrowInputPressed && rightSaberState == SaberInteractionState::Held && !rightThrowButtonPressedLastFrame) {
@@ -444,8 +439,7 @@ MAKE_HOOK_MATCH(TrickSaberInputUpdateHook, &GlobalNamespace::OculusVRHelper::Fix
         // --- Handle Player-Controlled Spin ---
         int rightSpinBtnIdx = getTrickSaberConfig().RightSaberSpinButton.GetValue();
         if (rightSpinBtnIdx > 0 && rightSaberState == SaberInteractionState::Held) {
-            bool spinInputPressed = GlobalNamespace::OVRInput::Get(GetOVRButtonForConfig(
-                rightSpinBtnIdx, false), GlobalNamespace::OVRInput::Controller::RTouch);
+            bool spinInputPressed = ReadButton(rightSpinBtnIdx, false);
             if (spinInputPressed && !rightSpinActive) {
                 rightSpinActive = true;
                 getLogger().info("[TS] [FixedUpdate] [Right Saber] Spin Activated");
