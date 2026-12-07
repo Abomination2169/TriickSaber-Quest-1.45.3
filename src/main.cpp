@@ -198,9 +198,12 @@ MAKE_HOOK_MATCH(TrickSaberInputUpdateHook, &GlobalNamespace::SaberManager::Updat
     ReadButton(getTrickSaberConfig().LeftSaberThrowButton.GetValue(), true);
     ReadButton(getTrickSaberConfig().RightSaberSpinButton.GetValue(), false);
     ReadButton(getTrickSaberConfig().RightSaberThrowButton.GetValue(), false);
-    static bool reported = false;
-    if (!reported) {
-        reported = true;
+    static int previousAssignments[4] = {-1,-1,-1,-1};
+    int assignments[4] = {getTrickSaberConfig().LeftSaberSpinButton.GetValue(), getTrickSaberConfig().LeftSaberThrowButton.GetValue(), getTrickSaberConfig().RightSaberSpinButton.GetValue(), getTrickSaberConfig().RightSaberThrowButton.GetValue()};
+    bool changed = false;
+    for (int i=0;i<4;++i) { if (assignments[i]!=previousAssignments[i]) changed=true; previousAssignments[i]=assignments[i]; }
+    if (changed) {
+        getLogger().info("[TS] Assignments LS={} LT={} RS={} RT={}", assignments[0], assignments[1], assignments[2], assignments[3]);
         getLogger().info("[TS] Gameplay update reached; left={} right={}", bool(leftSaberTransform), bool(rightSaberTransform));
     }
 
