@@ -10,6 +10,8 @@ A standalone Quest port for Beat Saber 1.45.3 (30054), based on the tested v0.4.
 
 This is an independent port, not an official upstream release. Original copyright (c) 2025 BinitDOX; see [LICENSE](LICENSE).
 
-## Release status
+## Release v1.0.0
 
-The v0.4.1 experimental build was headset-tested successfully. Public v1.0.0 is pending score-submission protection and dependency/license review. Actual saber transforms are moved during tricks; do not use for competitive or leaderboard play until score-submission protection is verified. Do not install alongside another TriickSaber version.
+[Download TriickSaber for Beat Saber 1.45.3](https://github.com/Abomination2169/TriickSaber-Quest-1.45.3/releases/tag/v1.0.0).
+
+Score submission is disabled for the loaded mod session through MetaCoreBS. Individual leaderboard provider behavior has not been independently verified. Do not install alongside another TriickSaber version.
