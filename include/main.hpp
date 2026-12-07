@@ -2,10 +2,7 @@
 
 #include "GlobalNamespace/SaberManager.hpp"
 #include "UnityEngine/Color.hpp"
-#include "UnityEngine/XR/InputDevices.hpp"
-#include "UnityEngine/XR/InputDevice.hpp"
-#include "UnityEngine/XR/InputFeatureUsage_1.hpp"
-#include "UnityEngine/XR/XRNode.hpp"
+#include "GlobalNamespace/OVRInput.hpp"
 #include "GlobalNamespace/SaberModelController.hpp"
 #include "GlobalNamespace/Saber.hpp"
 #include "GlobalNamespace/SaberType.hpp"
