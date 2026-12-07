@@ -4,7 +4,7 @@
   "info": {
     "name": "TriickSaber",
     "id": "TriickSaber",
-    "version": "0.0.1",
+    "version": "0.3.7",
     "url": null,
     "additionalData": {
       "cmake": true,
@@ -14,45 +14,40 @@
   "dependencies": [
     {
       "id": "beatsaber-hook",
-      "versionRange": "^5.1.9",
+      "versionRange": "^9.4.3",
       "additionalData": {}
     },
     {
       "id": "scotland2",
-      "versionRange": "^0.1.4",
+      "versionRange": "^0.1.6",
       "additionalData": {
         "includeQmod": false,
         "private": true
       }
     },
     {
-      "id": "bs-cordl",
-      "versionRange": "^3700.0.0",
-      "additionalData": {}
-    },
-    {
       "id": "custom-types",
-      "versionRange": "^0.17.10",
+      "versionRange": "^0.21.2",
       "additionalData": {}
     },
     {
       "id": "config-utils",
-      "versionRange": "^1.4.2",
+      "versionRange": "^2.0.3",
       "additionalData": {}
     },
     {
       "id": "bsml",
-      "versionRange": "^0.4.43",
+      "versionRange": "^0.6.6",
       "additionalData": {}
     },
     {
-      "id": "paper",
-      "versionRange": "^3.6.3",
+      "id": "paper2_scotland2",
+      "versionRange": "^4.8.0",
       "additionalData": {}
     }
   ],
   "workspace": {
     "ndk": "^27.2.12479018",
-    "qmodOutput": "./TriickSaber.qmod"
+    "qmodOutput": "./TriickSaber-Quest-1.45.3-v0.3.7.qmod"
   }
 }
