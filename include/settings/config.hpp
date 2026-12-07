@@ -1,27 +1,96 @@
 #pragma once
+// Lightweight 1.45.3 replacement for the upstream config-utils API.
+// Settings are saved as plain key/value entries on the headset.
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <filesystem>
 
-#include "config-utils/shared/config-utils.hpp"
+template<class T> struct TrickValue {
+    T value;
+    explicit TrickValue(T v) : value(v) {}
+    T GetValue() const { return value; }
+    void SetValue(T v) { value = v; }
+};
 
+struct TrickSaberConfig {
+    TrickValue<bool> ModEnabled{true};
+    TrickValue<int> LeftSaberSpinButton{0}, LeftSaberThrowButton{0};
+    TrickValue<bool> LeftSaberSpinClockwise{true};
+    TrickValue<float> LeftSaberSpinSpeed{2000.0f}, LeftSaberSpinAnchorZOffset{-0.2f},
+        LeftSaberThrowVelocityMultiplier{3.0f}, LeftSaberReturnDuration{0.2f};
+    TrickValue<int> RightSaberSpinButton{0}, RightSaberThrowButton{0};
+    TrickValue<bool> RightSaberSpinClockwise{true};
+    TrickValue<float> RightSaberSpinSpeed{2000.0f}, RightSaberSpinAnchorZOffset{-0.2f},
+        RightSaberThrowVelocityMultiplier{3.0f}, RightSaberReturnDuration{0.2f};
 
-DECLARE_CONFIG(TrickSaberConfig,
-    CONFIG_VALUE(ModEnabled, bool, "Enable TriickSaber Mod", true, "Toggles the entire mod on or off.");
+    static constexpr const char* Path =
+        "/sdcard/ModData/com.beatgames.beatsaber/Configs/TriickSaber.cfg";
 
-    CONFIG_VALUE(LeftSaberSpinButton, int, "Left Saber Spin Button", 0, "Button to activate left saber spin.");
-    CONFIG_VALUE(LeftSaberThrowButton, int, "Left Saber Throw Button", 0, "Button to activate left saber throw.");
+    template<class Info> void Init(const Info&) { Load(); }
 
-    CONFIG_VALUE(LeftSaberSpinClockwise, bool, "Left Spin Clockwise", true, "If true, spins clockwise, else counter-clockwise.");
-    CONFIG_VALUE(LeftSaberSpinSpeed, float, "Left Spin Speed", 2000.0, "Speed of left saber spin in degrees per second.");
-    CONFIG_VALUE(LeftSaberSpinAnchorZOffset, float, "Left Spin Anchor Z-Offset", -0.2f, "Offset along saber's length (Z) for spin pivot. Positive is towards tip.");
-    CONFIG_VALUE(LeftSaberThrowVelocityMultiplier, float, "Left Throw Velocity Multiplier", 3.0f, "Multiplier for the initial throw velocity of the left saber.");
-    CONFIG_VALUE(LeftSaberReturnDuration, float, "Left Saber Return Duration (sec)", 0.2f, "Time it takes for a thrown saber to return. Shorter is faster.");
+    void Save() const {
+        try {
+            std::filesystem::create_directories(
+                "/sdcard/ModData/com.beatgames.beatsaber/Configs");
+            std::ofstream file(Path, std::ios::trunc);
+            if (!file) return;
+#define WRITE_VALUE(name) file << #name << "=" << name.GetValue() << "\n";
+            WRITE_VALUE(ModEnabled)
+            WRITE_VALUE(LeftSaberSpinButton)
+            WRITE_VALUE(LeftSaberThrowButton)
+            WRITE_VALUE(LeftSaberSpinClockwise)
+            WRITE_VALUE(LeftSaberSpinSpeed)
+            WRITE_VALUE(LeftSaberSpinAnchorZOffset)
+            WRITE_VALUE(LeftSaberThrowVelocityMultiplier)
+            WRITE_VALUE(LeftSaberReturnDuration)
+            WRITE_VALUE(RightSaberSpinButton)
+            WRITE_VALUE(RightSaberThrowButton)
+            WRITE_VALUE(RightSaberSpinClockwise)
+            WRITE_VALUE(RightSaberSpinSpeed)
+            WRITE_VALUE(RightSaberSpinAnchorZOffset)
+            WRITE_VALUE(RightSaberThrowVelocityMultiplier)
+            WRITE_VALUE(RightSaberReturnDuration)
+#undef WRITE_VALUE
+        } catch (...) { /* Storage unavailable: retain settings in memory. */ }
+    }
 
-    CONFIG_VALUE(RightSaberSpinButton, int, "Right Saber Spin Button", 0, "Button to activate right saber spin.");
-    CONFIG_VALUE(RightSaberThrowButton, int, "Right Saber Throw Button", 0, "Button to activate right saber throw.");
+    void Load() {
+        std::ifstream file(Path);
+        if (!file) return;
+        std::string line;
+        while (std::getline(file, line)) {
+            const auto split = line.find('=');
+            if (split == std::string::npos) continue;
+            const auto key = line.substr(0, split);
+            std::istringstream input(line.substr(split + 1));
+#define READ_VALUE(name) if (key == #name) { decltype(name.value) v{}; if (input >> v) name.SetValue(v); continue; }
+            READ_VALUE(ModEnabled)
+            READ_VALUE(LeftSaberSpinButton)
+            READ_VALUE(LeftSaberThrowButton)
+            READ_VALUE(LeftSaberSpinClockwise)
+            READ_VALUE(LeftSaberSpinSpeed)
+            READ_VALUE(LeftSaberSpinAnchorZOffset)
+            READ_VALUE(LeftSaberThrowVelocityMultiplier)
+            READ_VALUE(LeftSaberReturnDuration)
+            READ_VALUE(RightSaberSpinButton)
+            READ_VALUE(RightSaberThrowButton)
+            READ_VALUE(RightSaberSpinClockwise)
+            READ_VALUE(RightSaberSpinSpeed)
+            READ_VALUE(RightSaberSpinAnchorZOffset)
+            READ_VALUE(RightSaberThrowVelocityMultiplier)
+            READ_VALUE(RightSaberReturnDuration)
+#undef READ_VALUE
+        }
+        // Prevent corrupt or stale config files from indexing beyond UI choices.
+        if (LeftSaberSpinButton.value < 0 || LeftSaberSpinButton.value > 4) LeftSaberSpinButton.value = 0;
+        if (RightSaberSpinButton.value < 0 || RightSaberSpinButton.value > 4) RightSaberSpinButton.value = 0;
+        if (LeftSaberThrowButton.value < 0 || LeftSaberThrowButton.value > 4) LeftSaberThrowButton.value = 0;
+        if (RightSaberThrowButton.value < 0 || RightSaberThrowButton.value > 4) RightSaberThrowButton.value = 0;
+    }
+};
 
-    CONFIG_VALUE(RightSaberSpinClockwise, bool, "Right Spin Clockwise", true, "If true, spins clockwise, else counter-clockwise.");
-    CONFIG_VALUE(RightSaberSpinSpeed, float, "Right Spin Speed", 2000.0, "Speed of right saber spin in degrees per second.")
-    CONFIG_VALUE(RightSaberSpinAnchorZOffset, float, "Right Spin Anchor Z-Offset", -0.2f, "Offset along saber's length (Z) for spin pivot. Positive is towards tip.")
-    CONFIG_VALUE(RightSaberThrowVelocityMultiplier, float, "Right Throw Velocity Multiplier", 3.0f, "Multiplier for the initial throw velocity of the right saber."); 
-    CONFIG_VALUE(RightSaberReturnDuration, float, "Right Saber Return Duration (sec)", 0.2f, "Time it takes for a thrown saber to return. Shorter is faster.");
-
-)
+inline TrickSaberConfig& getTrickSaberConfig() {
+    static TrickSaberConfig config;
+    return config;
+}
