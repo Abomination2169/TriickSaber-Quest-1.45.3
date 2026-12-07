@@ -38,6 +38,7 @@ jobs:
       - name: Package experimental QMOD
         run: |
           test -s build/libTriickSaber.so
+          test -s Cover.png
           python3 - <<'PY'
           import json, zipfile
           from pathlib import Path
@@ -59,6 +60,7 @@ jobs:
               z.writestr('mod.json',json.dumps(m,indent=2))
               z.write('build/libTriickSaber.so','libTriickSaber.so')
               z.write('LICENSE')
+              z.write('Cover.png')
           PY
       - name: Publish experimental QMOD as private prerelease
         env:
