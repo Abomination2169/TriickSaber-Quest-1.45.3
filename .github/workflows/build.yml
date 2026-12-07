@@ -14,6 +14,19 @@ jobs:
           workflow_token: ${{ secrets.GITHUB_TOKEN }}
           restore: true
           resolve_ndk: true
+      - name: Patch beatsaber-hook 9.4.3 C++23 header constexpr incompatibility
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          file = Path("extern/includes/beatsaber-hook/shared/find.hpp")
+          source = file.read_text()
+          old = "constexpr find_method_info("
+          count = source.count(old)
+          if count < 1:
+              raise SystemExit("Expected find_method_info constructor missing; examine dependency version")
+          file.write_text(source.replace(old, "find_method_info("))
+          print(f"Adjusted {count} declarations in non-repository dependency header")
+          PY
       - name: Compile
         shell: pwsh
         run: ./scripts/build.ps1
