@@ -4,11 +4,11 @@
   "name": "${mod_name}",
   "id": "${mod_id}",
   "author": "BinitDOX; Quest port by Abomination2169",
-  "version": "0.4.2",
+  "version": "1.0.0",
   "modloader": "Scotland2",
   "packageId": "com.beatgames.beatsaber",
   "packageVersion": "1.45.3_30054",
-  "description": "Independent Quest 1.45.3 port of BinitDOX's TriickSaber. Score submission disabled while loaded.",
+  "description": "TriickSaber Port for 1.45.3",
   "dependencies": [],
   "modFiles": [],
   "lateModFiles": [
