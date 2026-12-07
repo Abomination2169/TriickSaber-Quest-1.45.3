@@ -19,9 +19,9 @@
 #include "UnityEngine/Rigidbody.hpp"
 #include "UnityEngine/Mathf.hpp"
 
-#include "beatsaber-hook/shared/utils/il2cpp-functions.hpp"
-#include "beatsaber-hook/shared/utils/hooking.hpp"
-#include "beatsaber-hook/shared/utils/typedefs-wrappers.hpp"
+#include "beatsaber-hook/shared/hooking.hpp"
+#include "beatsaber-hook/shared/safeptr.hpp"
+#include "beatsaber-hook/shared/api.hpp"
 
 #include "bsml/shared/BSML.hpp"
 
