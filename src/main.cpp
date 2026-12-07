@@ -131,7 +131,7 @@ MAKE_HOOK_MATCH(SaberModelController_Init_Hook, &GlobalNamespace::SaberModelCont
     GlobalNamespace::SaberModelController* self, UnityEngine::Transform* parent, GlobalNamespace::Saber* saber, UnityEngine::Color color, StringW name) {
     SaberModelController_Init_Hook(self, parent, saber, color, name);
     if (!saber) { getLogger().error("[TS] [SMC] Saber is null"); return; }
-    UnityEngine::Transform* currentSaberActualTransform = saber->get_transform();
+    UnityEngine::Transform* currentSaberActualTransform = getTrickSaberConfig().PerformTricksOnActualSabers.GetValue() ? saber->get_transform() : self->get_transform();
     if (!currentSaberActualTransform) { getLogger().error("[TS] [SMC] Saber transform is null"); return; }
 
     GlobalNamespace::SaberType saberType = saber->get_saberType();
