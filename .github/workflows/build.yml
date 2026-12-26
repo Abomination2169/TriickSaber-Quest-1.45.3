@@ -24,7 +24,7 @@ jobs:
           qpm2 config symlink disable
           qpm2 restore
           test -s toolchain.json
-          for dependency in beatsaber-hook bsml scotland2 custom-types metacore-bs metacore flamingo; do
+          for dependency in beatsaber-hook bsml scotland2 custom-types metacore-bs metacore flamingo paper2_scotland2; do
             dependency_root="extern/includes/$dependency"
             if [ -d "$dependency_root" ] && [ ! -e "$dependency_root/shared" ]; then
               ln -s . "$dependency_root/shared"
