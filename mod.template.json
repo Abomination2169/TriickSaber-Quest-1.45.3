@@ -1,20 +1,18 @@
 {
   "$schema": "https://raw.githubusercontent.com/Lauriethefish/QuestPatcher.QMod/main/QuestPatcher.QMod/Resources/qmod.schema.json",
   "_QPVersion": "1.1.0",
-  "name": "${mod_name}",
-  "id": "${mod_id}",
+  "name": "TriickSaber",
+  "id": "TriickSaber",
   "author": "BinitDOX; Quest port by Abomination2169",
-  "version": "1.0.0",
-  "modloader": "Scotland2",
-  "packageId": "com.beatgames.beatsaber",
-  "packageVersion": "1.45.3_30054",
-  "description": "TriickSaber Port for 1.45.3",
+  "version": "${version}",
+  "packageId": "${game_id}",
+  "packageVersion": "${game_version}",
+  "description": "Perform configurable saber spins and throws in Beat Saber.",
   "dependencies": [],
   "modFiles": [],
-  "lateModFiles": [
-    "${binary}"
-  ],
+  "lateModFiles": ["libTriickSaber.so"],
   "libraryFiles": [],
   "fileCopies": [],
+  "modloader": "Scotland2",
   "coverImage": "Cover.png"
 }

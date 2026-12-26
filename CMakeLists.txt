@@ -1,98 +1,39 @@
-# include some defines automatically made by qpm
-include(qpm_defines.cmake)
-
-cmake_minimum_required(VERSION 3.21)
+cmake_minimum_required(VERSION 3.25)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/qpm2.json" QPM_MANIFEST)
+string(JSON COMPILE_ID GET "${QPM_MANIFEST}" id)
+string(JSON MOD_VERSION GET "${QPM_MANIFEST}" version)
+if(NOT DEFINED CMAKE_TOOLCHAIN_FILE)
+  if(NOT DEFINED CMAKE_ANDROID_NDK)
+    if(DEFINED ENV{ANDROID_NDK_HOME})
+      set(CMAKE_ANDROID_NDK "$ENV{ANDROID_NDK_HOME}")
+    elseif(DEFINED ENV{ANDROID_NDK_LATEST_HOME})
+      set(CMAKE_ANDROID_NDK "$ENV{ANDROID_NDK_LATEST_HOME}")
+    else()
+      message(FATAL_ERROR "Run qpm2 ndk resolve or set ANDROID_NDK_HOME before building")
+    endif()
+  endif()
+  file(TO_CMAKE_PATH "${CMAKE_ANDROID_NDK}" CMAKE_ANDROID_NDK)
+  set(CMAKE_TOOLCHAIN_FILE "${CMAKE_ANDROID_NDK}/build/cmake/android.toolchain.cmake")
+endif()
+set(ANDROID_PLATFORM 24)
+set(ANDROID_ABI arm64-v8a)
+set(ANDROID_STL c++_static)
+set(ANDROID_USE_LEGACY_TOOLCHAIN_FILE OFF)
 project(${COMPILE_ID})
-
-# c++ standard
+include(cmake/qpm-toolchain.cmake)
 set(CMAKE_CXX_STANDARD 23)
-set(CMAKE_CXX_STANDARD_REQUIRED 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-
-# define that stores the actual source directory
-set(SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src)
-set(INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/include)
-
-# stop symbol leaking
-add_link_options(-Wl,--exclude-libs,ALL)
-
-# compile options used
-add_compile_options(-frtti -fexceptions -fvisibility=hidden)
-add_compile_options(-O3)
-# compile definitions used
-add_compile_definitions(VERSION=\"${MOD_VERSION}\")
-add_compile_definitions(MOD_ID=\"${MOD_ID}\")
-
-# recursively get all src files
-RECURSE_FILES(cpp_file_list ${SOURCE_DIR}/*.cpp)
-RECURSE_FILES(c_file_list ${SOURCE_DIR}/*.c)
-
-# add all src files to compile
-add_library(
-        ${COMPILE_ID}
-        SHARED
-        ${cpp_file_list}
-        ${c_file_list}
-)
-
-target_include_directories(${COMPILE_ID} PRIVATE .)
-
-# add src dir as include dir
-target_include_directories(${COMPILE_ID} PRIVATE ${SOURCE_DIR})
-# add include dir as include dir
-target_include_directories(${COMPILE_ID} PRIVATE ${INCLUDE_DIR})
-# add shared dir as include dir
-target_include_directories(${COMPILE_ID} PUBLIC ${SHARED_DIR})
-# codegen includes 
-target_include_directories(${COMPILE_ID} PRIVATE ${EXTERN_DIR}/includes/${CODEGEN_ID}/include)
-
-target_link_libraries(${COMPILE_ID} PRIVATE -llog)
-# add extern stuff like libs and other includes
-include(extern.cmake)
-
-add_custom_command(TARGET ${COMPILE_ID} POST_BUILD
-        COMMAND ${CMAKE_STRIP} -d --strip-all
-        "lib${COMPILE_ID}.so" -o "stripped_lib${COMPILE_ID}.so"
-        COMMENT "Strip debug symbols done on final binary.")
-
-add_custom_command(TARGET ${COMPILE_ID} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E make_directory debug
-        COMMENT "Make directory for debug symbols"
-        )
-
-add_custom_command(TARGET ${COMPILE_ID} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E rename lib${COMPILE_ID}.so debug/lib${COMPILE_ID}.so
-        COMMENT "Rename the lib to debug_ since it has debug symbols"
-        )
-
-# strip debug symbols from the .so and all dependencies
-add_custom_command(TARGET ${COMPILE_ID} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E rename stripped_lib${COMPILE_ID}.so lib${COMPILE_ID}.so
-        COMMENT "Rename the stripped lib to regular"
-        )
-        foreach(so_file ${so_list})
-                message(STATUS "----------------------------------------------------")
-                message(STATUS "Processing dependency SO: ${so_file}")
-        
-                cmake_path(GET so_file FILENAME original_filename_with_ext)
-                message(STATUS "  Original Filename with Ext: ${original_filename_with_ext}")
-        
-                cmake_path(GET original_filename_with_ext STEM filename_stem)
-                message(STATUS "  Stem from cmake_path: ${filename_stem}")
-                
-                set(final_filename "${filename_stem}.so")
-                message(STATUS "  Final Filename for stripped output: ${final_filename}")
-                message(STATUS "  Output path for stripped: ${CMAKE_BINARY_DIR}/${final_filename}")
-        
-                add_custom_command(TARGET ${COMPILE_ID} POST_BUILD
-                        COMMAND ${CMAKE_COMMAND} -E copy ${so_file} ${CMAKE_BINARY_DIR}/debug/${original_filename_with_ext}
-                        COMMAND_EXPAND_LISTS
-                        COMMENT "Copy original dependency ${original_filename_with_ext} to debug/ for ndk stack"
-                )
-                
-                add_custom_command(TARGET ${COMPILE_ID} POST_BUILD
-                        COMMAND ${CMAKE_STRIP} -g -S -d --strip-all ${so_file} -o ${CMAKE_BINARY_DIR}/${final_filename}
-                        COMMAND_EXPAND_LISTS
-                        COMMENT "Strip dependency ${original_filename_with_ext} to ${final_filename}")
-                message(STATUS "----------------------------------------------------")
-        endforeach()
+file(GLOB_RECURSE cpp_file_list CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
+file(GLOB_RECURSE c_file_list CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
+add_library(${COMPILE_ID} SHARED ${cpp_file_list} ${c_file_list})
+target_include_directories(${COMPILE_ID} PRIVATE include shared)
+target_compile_definitions(${COMPILE_ID} PRIVATE MOD_ID="${COMPILE_ID}" VERSION="${MOD_VERSION}")
+target_compile_options(${COMPILE_ID} PRIVATE -frtti -fexceptions -fvisibility=hidden -fPIE -fPIC -O3)
+target_link_libraries(${COMPILE_ID} PRIVATE log)
+qpm_apply_toolchain(${COMPILE_ID})
+file(GLOB_RECURSE inline_hook_c CONFIGURE_DEPENDS extern/includes/beatsaber-hook/shared/inline-hook/*.c)
+file(GLOB_RECURSE inline_hook_cpp CONFIGURE_DEPENDS extern/includes/beatsaber-hook/shared/inline-hook/*.cpp)
+if(inline_hook_c OR inline_hook_cpp)
+  target_sources(${COMPILE_ID} PRIVATE ${inline_hook_c} ${inline_hook_cpp})
+endif()

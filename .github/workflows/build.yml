@@ -1,76 +1,62 @@
-name: Quest 1.45.3 Release
-permissions:
-  contents: write
-concurrency:
-  group: triicksaber-quest-${{ github.ref }}
-  cancel-in-progress: true
+name: Build TriickSaber Quest QMOD
 on:
-  workflow_dispatch:
   push:
-    branches: [main]
+    branches: [port/1.47.0]
+  workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: seanmiddleditch/gha-setup-ninja@v4
-      - uses: fernthedev/qpm-action@v1
+      - name: Set up QPM2
+        uses: Fernthedev/qpm-action@v2
         with:
           workflow_token: ${{ secrets.GITHUB_TOKEN }}
-          restore: true
-          resolve_ndk: true
-      - name: Patch beatsaber-hook 9.4.3 C++23 header constexpr incompatibility
+          qpm_version: ^2.0.0
+          restore: false
+          cache: false
+      - name: Restore QPM2 dependencies
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          file = Path("extern/includes/beatsaber-hook/shared/find.hpp")
-          source = file.read_text()
-          old = "constexpr find_method_info("
-          count = source.count(old)
-          if count < 1:
-              raise SystemExit("Expected find_method_info constructor missing; examine dependency version")
-          file.write_text(source.replace(old, "find_method_info("))
-          print(f"Adjusted {count} declarations in non-repository dependency header")
-          PY
-      - name: Compile
-        shell: pwsh
-        run: ./scripts/build.ps1
-      - name: Package QMOD
-        run: |
-          test -s build/libTriickSaber.so
-          test -s Cover.png
-          python3 - <<'PY'
-          import json, zipfile
-          from pathlib import Path
-          m=json.loads(Path('mod.template.json').read_text())
-          m.update(name='TriickSaber',id='TriickSaber',version='1.0.0',lateModFiles=['libTriickSaber.so'])
-          m['dependencies']=[
-              {'id':i,'version':v,'downloadIfMissing':url} for i,v,url in [
-                  ('paper2_scotland2','^4.8.0','https://github.com/Fernthedev/paperlog/releases/download/v4.8.0/paper2_scotland2.qmod'),
-                  ('beatsaber-hook','^9.4.3','https://github.com/QuestPackageManager/beatsaber-hook/releases/download/v9.4.3/beatsaber-hook.qmod'),
-                  ('custom-types','^0.21.2','https://github.com/QuestPackageManager/Il2CppQuestTypePatching/releases/download/v0.21.2/CustomTypes.qmod'),
-                  ('bsml','^0.6.6','https://github.com/bsq-ports/Quest-BSML/releases/download/v0.6.7/BSML.qmod'),
-                  ('reflectcpp','^0.25.0','https://github.com/kodenamekrak/reflectcpp-qpm/releases/download/v0.25.0/reflectcpp.qmod'),
-                  ('metacore-bs','^1.0.2','https://github.com/Metalit/MetaCoreBS/releases/download/v1.0.2/MetaCoreBS.qmod'),
-                  ('metacore','^2.0.6','https://github.com/Metalit/MetaCore/releases/download/v2.0.6/MetaCore.qmod'),
-                  ('flamingo','^1.3.1','https://github.com/QuestPackageManager/Flamingo/releases/download/v1.3.1/flamingo.qmod')
-              ]
-          ]
-          with zipfile.ZipFile('TriickSaber-Quest-1.45.3-v1.0.0.qmod','w',zipfile.ZIP_DEFLATED) as z:
-              z.writestr('mod.json',json.dumps(m,indent=2))
-              z.write('build/libTriickSaber.so','libTriickSaber.so')
-              z.write('LICENSE')
-              z.write('Cover.png')
-          PY
-      - name: Promote validated QMOD to public release
+          set -euo pipefail
+          qpm2 config symlink disable
+          qpm2 restore
+          test -s toolchain.json
+          for dependency in beatsaber-hook bsml scotland2 custom-types metacore-bs metacore flamingo paper2_scotland2; do
+            dependency_root="extern/includes/$dependency"
+            if [ -d "$dependency_root" ] && [ ! -e "$dependency_root/shared" ]; then
+              ln -s . "$dependency_root/shared"
+            fi
+          done
+          echo "Restored dependency include roots:"
+          ls -la extern/includes
+      - name: Build and package Beat Saber 1.47.0 QMOD
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CMAKE_BUILD_PARALLEL_LEVEL: 2
         run: |
-          TAG="v1.0.0"
-          FILE="TriickSaber-Quest-1.45.3-v1.0.0.qmod"
-          mkdir -p validated
-          gh release download v1.0.0-test1 --repo "$GITHUB_REPOSITORY" --pattern "$FILE" --dir validated
-          test -s "validated/$FILE"
-          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$TAG" "validated/$FILE" --repo "$GITHUB_REPOSITORY" --target 7eeb6306f308e78a81460717cf151a77d242b9ac --title "TriickSaber v1.0.0 — Beat Saber 1.45.3" --notes "TriickSaber Port for 1.45.3. Configurable saber spins and throws, corrected settings layout, and MetaCoreBS session score protection. Original MIT-licensed source by BinitDOX; technical reference: vcmikuu; Quest port: Abomination2169. Individual leaderboard provider behavior has not been independently verified."
-          fi
+          set -euo pipefail
+          qpm2 qmod zip
+          test -s TriickSaber-1.47.0.qmod
+      - name: Validate QMOD
+        run: |
+          set -euo pipefail
+          GAME_VERSION="$(jq -r '.restoredDependencies["bs-cordl"].restoredEnv.QMOD_GAME_VERSION' qpm2.shared.json)"
+          python3 - "$GAME_VERSION" <<'PY'
+          import json, sys, zipfile
+          expected=sys.argv[1]
+          with zipfile.ZipFile("TriickSaber-1.47.0.qmod") as z:
+              names=set(z.namelist())
+              assert "libTriickSaber.so" in names, names
+              manifest=json.loads(z.read("mod.json"))
+              assert manifest["id"]=="TriickSaber", manifest
+              assert manifest["packageVersion"]==expected, (manifest["packageVersion"],expected)
+              assert manifest["modloader"]=="Scotland2", manifest
+          print(f"Validated TriickSaber QMOD for {expected}.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TriickSaber-1.47.0-QMOD
+          path: TriickSaber-1.47.0.qmod
+          if-no-files-found: error
