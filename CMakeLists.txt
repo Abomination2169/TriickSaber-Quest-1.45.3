@@ -37,3 +37,15 @@ file(GLOB_RECURSE inline_hook_cpp CONFIGURE_DEPENDS extern/includes/beatsaber-ho
 if(inline_hook_c OR inline_hook_cpp)
   target_sources(${COMPILE_ID} PRIVATE ${inline_hook_c} ${inline_hook_cpp})
 endif()
+
+# Keep an unstripped copy for native crash-symbolication, but package only
+# the stripped runtime library. This mirrors the 1.45.3 release build.
+add_custom_command(TARGET ${COMPILE_ID} POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/debug"
+  COMMAND ${CMAKE_COMMAND} -E copy
+          "$<TARGET_FILE:${COMPILE_ID}>"
+          "${CMAKE_BINARY_DIR}/debug/$<TARGET_FILE_NAME:${COMPILE_ID}>"
+  COMMAND "${CMAKE_STRIP}" --strip-all "$<TARGET_FILE:${COMPILE_ID}>"
+  COMMENT "Preserve debug symbols and strip packaged native library"
+  VERBATIM
+)
