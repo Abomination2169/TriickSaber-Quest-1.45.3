@@ -1,0 +1,73 @@
+name: Publish TriickSaber for Beat Saber 1.47.0
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/release-1.47.0.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: seanmiddleditch/gha-setup-ninja@v4
+      - name: Set up QPM2
+        uses: Fernthedev/qpm-action@v2
+        with:
+          workflow_token: ${{ secrets.GITHUB_TOKEN }}
+          qpm_version: ^2.0.0
+          restore: false
+          cache: false
+      - name: Restore QPM2 dependencies
+        run: |
+          set -euo pipefail
+          qpm2 config symlink disable
+          qpm2 restore
+          test -s toolchain.json
+          for dependency in beatsaber-hook bsml scotland2 custom-types metacore-bs metacore flamingo paper2_scotland2; do
+            dependency_root="extern/includes/$dependency"
+            if [ -d "$dependency_root" ] && [ ! -e "$dependency_root/shared" ]; then
+              ln -s . "$dependency_root/shared"
+            fi
+          done
+      - name: Build and package Beat Saber 1.47.0 QMOD
+        env:
+          CMAKE_BUILD_PARALLEL_LEVEL: 2
+        run: |
+          set -euo pipefail
+          qpm2 qmod zip
+          test -s TriickSaber-1.47.0.qmod
+      - name: Validate QMOD
+        run: |
+          set -euo pipefail
+          GAME_VERSION="$(jq -r '.restoredDependencies["bs-cordl"].restoredEnv.QMOD_GAME_VERSION' qpm2.shared.json)"
+          python3 - "$GAME_VERSION" <<'PY'
+          import json, sys, zipfile
+          expected=sys.argv[1]
+          with zipfile.ZipFile("TriickSaber-1.47.0.qmod") as z:
+              names=set(z.namelist())
+              assert "libTriickSaber.so" in names, names
+              manifest=json.loads(z.read("mod.json"))
+              assert manifest["id"]=="TriickSaber", manifest
+              assert manifest["packageVersion"]==expected, (manifest["packageVersion"],expected)
+              assert manifest["modloader"]=="Scotland2", manifest
+          print(f"Validated TriickSaber QMOD for {expected}.")
+          PY
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.47.0
+          target_commitish: main
+          name: TriickSaber v1.47.0 — Beat Saber 1.47.0
+          body: |
+            Public Quest release of TriickSaber for Beat Saber 1.47.0.
+
+            The QMOD is rebuilt from the public main branch, and the package is validated for its mod ID, Scotland2 loader, native library, and restored game version.
+          files: TriickSaber-1.47.0.qmod
+          draft: false
+          prerelease: false
