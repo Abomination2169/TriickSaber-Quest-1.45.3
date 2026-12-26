@@ -37,6 +37,7 @@ jobs:
           CMAKE_BUILD_PARALLEL_LEVEL: 2
         run: |
           set -euo pipefail
+          test -s Cover.png
           qpm2 qmod zip
           test -s TriickSaber-1.47.0.qmod
       - name: Validate QMOD
@@ -44,16 +45,21 @@ jobs:
           set -euo pipefail
           GAME_VERSION="$(jq -r '.restoredDependencies["bs-cordl"].restoredEnv.QMOD_GAME_VERSION' qpm2.shared.json)"
           python3 - "$GAME_VERSION" <<'PY'
-          import json, sys, zipfile
+          import hashlib, json, sys, zipfile
           expected=sys.argv[1]
           with zipfile.ZipFile("TriickSaber-1.47.0.qmod") as z:
               names=set(z.namelist())
               assert "libTriickSaber.so" in names, names
+              assert "Cover.png" in names, f"Current Cover.png missing from QMOD: {sorted(names)}"
               manifest=json.loads(z.read("mod.json"))
               assert manifest["id"]=="TriickSaber", manifest
               assert manifest["packageVersion"]==expected, (manifest["packageVersion"],expected)
               assert manifest["modloader"]=="Scotland2", manifest
-          print(f"Validated TriickSaber QMOD for {expected}.")
+              assert manifest["coverImage"]=="Cover.png", manifest
+              packaged_cover=hashlib.sha256(z.read("Cover.png")).hexdigest()
+              current_cover=hashlib.sha256(open("Cover.png","rb").read()).hexdigest()
+              assert packaged_cover==current_cover, "QMOD cover does not match repository Cover.png"
+          print(f"Validated TriickSaber QMOD for {expected}, including the current Cover.png.")
           PY
       - uses: actions/upload-artifact@v4
         with:
